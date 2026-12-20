@@ -1,40 +1,63 @@
 {
-  "name": "sanscript-lsp",
-  "displayName": "SansScript Language Support",
-  "description": "Language support for SansScript via LSP",
-  "version": "0.1.0",
-  "publisher": "sanscript",
+  "name": "sansscript-lsp",
+  "displayName": "SansScript",
+  "description": "SansScript language support: highlighting, the toolchain's own errors as you type, hover, completion, go to definition and outline",
+  "version": "0.2.0",
+  "publisher": "jaywyawhare",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jaywyawhare/SansScript-LSP"
+  },
   "engines": {
     "vscode": "^1.75.0"
   },
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Linters"
   ],
-  "activationEvents": [
-    "onLanguage:sanscript"
-  ],
+  "activationEvents": [],
   "main": "./extension.js",
   "contributes": {
     "languages": [
       {
-        "id": "sanscript",
+        "id": "sansscript",
         "aliases": [
           "SansScript",
-          "sanscript"
+          "sans"
         ],
         "extensions": [
-          ".san"
+          ".sans"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./file-icon.png",
+          "dark": "./file-icon.png"
+        }
       }
     ],
     "grammars": [
       {
-        "language": "sanscript",
-        "scopeName": "source.sanscript",
-        "path": "./syntaxes/sanscript.tmLanguage.json"
+        "language": "sansscript",
+        "scopeName": "source.sans",
+        "path": "./syntaxes/sansscript.tmLanguage.json"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "SansScript",
+      "properties": {
+        "sansscript.server.command": {
+          "type": "string",
+          "default": "SansScript-LSP",
+          "description": "Command that starts the SansScript language server (install it with `pip install .` in the SansScript-LSP repository)."
+        },
+        "sansscript.home": {
+          "type": "string",
+          "default": "",
+          "description": "SansScript checkout the server checks code with. Empty: $SANSSCRIPT_HOME, then the checkout the `sans` command is in."
+        }
+      }
+    }
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"

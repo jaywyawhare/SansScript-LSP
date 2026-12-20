@@ -1,0 +1,161 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "SansScript",
+  "scopeName": "source.sans",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#pragma"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#function"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#properties"
+    }
+  ],
+  "repository": {
+    "pragma": {
+      "match": "^#!.*$",
+      "name": "meta.preprocessor.sans"
+    },
+    "comments": {
+      "patterns": [
+        {
+          "begin": "\\{-",
+          "end": "-\\}",
+          "name": "comment.block.sans",
+          "patterns": [
+            {
+              "include": "#blockcomment"
+            }
+          ]
+        },
+        {
+          "match": "#(?!!).*$",
+          "name": "comment.line.number-sign.sans"
+        }
+      ]
+    },
+    "blockcomment": {
+      "begin": "\\{-",
+      "end": "-\\}",
+      "patterns": [
+        {
+          "include": "#blockcomment"
+        }
+      ]
+    },
+    "strings": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.sans",
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.sans"
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "name": "meta.embedded.interpolation.sans",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.interpolation.begin.sans"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.interpolation.end.sans"
+            }
+          },
+          "contentName": "source.sans",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    "function": {
+      "match": "(?<![\\p{L}\\p{M}\\p{N}_])(क्रिया)\\s+([\\p{L}\\p{M}\\p{N}_]+)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.sans"
+        },
+        "2": {
+          "name": "entity.name.function.sans"
+        }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_])(?:अनुवर्त्यताम्|निर्गम्यताम्|अनुवर्त्यते|निर्गम्यते|प्रतिददाति|प्रतिददातु|प्रत्येकम्|विरम्यताम्|अनुसारम्|प्रयत्नः|विरम्यते|परीक्षा|अन्यथा|सर्वथा|अन्ते|तर्हि|यावत्|वारम्|विफले|अथवा|चेत्|इति|यदि|ए)(?![\\p{L}\\p{M}\\p{N}_])",
+          "name": "keyword.control.sans"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_])(?:आनीयताम्|आनीयते|क्रिया|नित्य|भवतु|मान)(?![\\p{L}\\p{M}\\p{N}_])",
+          "name": "storage.type.sans"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_])(?:अपेक्ष्यताम्|मुद्र्यताम्|अपेक्ष्यते|विभज्यताम्|मुद्र्यते|पठ्यताम्|विभज्यते|सञ्चिका|अपनयति|अपनयतु|पठ्यते|योजयति|योजयतु|स्य)(?![\\p{L}\\p{M}\\p{N}_])",
+          "name": "keyword.other.verb.sans"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{N}_])(?:न्यूनसमम्|अधिकसमम्|योजितम्|गुणितम्|न्यूनम्|ऊनितम्|भक्तम्|विषमम्|अधिकम्|शेषम्|समम्|वा|च|न)(?![\\p{L}\\p{M}\\p{N}_])",
+          "name": "keyword.operator.word.sans"
+        }
+      ]
+    },
+    "constants": {
+      "match": "(?<![\\p{L}\\p{M}\\p{N}_])(?:असत्य|सत्य)(?![\\p{L}\\p{M}\\p{N}_])",
+      "name": "constant.language.boolean.sans"
+    },
+    "numbers": {
+      "match": "(?<![\\p{L}\\p{M}\\p{N}_])[0-9०-९]+(?:\\.[0-9०-९]+)?(?![\\p{L}\\p{M}\\p{N}_])",
+      "name": "constant.numeric.sans"
+    },
+    "operators": {
+      "patterns": [
+        {
+          "match": "[।॥]",
+          "name": "punctuation.terminator.sans"
+        },
+        {
+          "match": "←|==|!=|<=|>=|[-+*/%<>@]",
+          "name": "keyword.operator.sans"
+        }
+      ]
+    },
+    "builtins": {
+      "match": "(?<![\\p{L}\\p{M}\\p{N}_])(?:बाइट_दीर्घता|सञ्चिका_पढ़|सञ्चिका_लिख|क्रियारूप|बाइट_पाठ|बाइट_मान|वर्णाङ्क|अंकवर्ण|अभि_पाठ|पाठ_अभि|पूर्णम्|विभक्ति|तर्काः|त्रुटि|प्रकार|दशमलव|सन्धि|वर्ण|समास)(?![\\p{L}\\p{M}\\p{N}_])",
+      "name": "support.function.builtin.sans"
+    },
+    "properties": {
+      "match": "(?<=स्य\\s)(?<![\\p{L}\\p{M}\\p{N}_])(?:प्रतिस्थापय|रिक्तहीनम्|कुञ्जिकाः|वर्णाङ्कः|अक्षराणि|क्रमितम्|पाठरूपम्|मूल्यानि|विपरीतम्|समाप्यते|अन्वेषय|दीर्घता|प्राप्य|उपपाठः|उपसूची|विभाजय|संयोजय|अस्ति|आरभते)(?![\\p{L}\\p{M}\\p{N}_])",
+      "name": "support.variable.property.sans"
+    }
+  }
+}
