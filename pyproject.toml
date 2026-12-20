@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "SansScript-LSP"
-version = "0.1.0"
-description = "Language Server Protocol implementation for SansScript (Devanagari programming language)"
-requires-python = ">=3.9"
+version = "0.2.0"
+description = "Language server for SansScript, checking code with the SansScript toolchain itself"
+requires-python = ">=3.10"
 dependencies = [
-    "pygls>=1.3,<3",
     "lsprotocol",
+    "pygls>=2,<3",
 ]
 
 [project.scripts]

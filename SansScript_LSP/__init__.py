@@ -1,2 +1,1 @@
-## @file __init__.py
-## @brief SansScript Language Server Protocol implementation.
+__version__ = "0.2.0"
