@@ -5,13 +5,9 @@ import sys
 from dataclasses import dataclass
 
 
-class HomeNotFound(Exception):
-    pass
-
-
 def find_home(explicit=None):
     """The SansScript checkout: the argument, then $SANSSCRIPT_HOME, then the one the `sans` command is in.
-    @return (str)"""
+    @return (str | None)"""
     candidates = [explicit, os.environ.get("SANSSCRIPT_HOME")]
     found = shutil.which("sans")
     if found:
@@ -19,16 +15,12 @@ def find_home(explicit=None):
     for home in candidates:
         if home and os.path.isfile(os.path.join(home, "bootstrap", "source.py")):
             return os.path.abspath(home)
-    raise HomeNotFound(
-        "cannot find SansScript: set sansscript.home in the editor, or SANSSCRIPT_HOME, "
-        "to a checkout of https://github.com/jaywyawhare/SansScript"
-    )
+    return None
 
 
 class Frontend:
     def __init__(self, home):
         """Load the lexer, parser and checker of the SansScript checkout at home."""
-        self.home = home
         sys.path.insert(0, os.path.join(home, "bootstrap"))
         import ast_nodes
         import lexer
@@ -97,13 +89,14 @@ class Frontend:
         return out
 
     def modules(self, text, path):
-        """The modules text imports, with the file each one names.
-        @return (dict[str, str])"""
+        """The modules text imports, by name, each defined at the file it names.
+        @return (dict[str, Definition])"""
         out = {}
         for rel in re.findall(r'"([^"\n]+)"\s*(?:आनीयताम्|आनीयते)', text):
             target = self.source.find_import(path, rel, self.lib_dir)
             if target:
-                out[self.source.module_alias(rel)] = target
+                name = self.source.module_alias(rel)
+                out[name] = Definition(name, "module", 1, target, f'"{name}" आनीयताम् ।')
         return out
 
 

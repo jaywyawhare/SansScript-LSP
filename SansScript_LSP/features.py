@@ -2,7 +2,6 @@ import os
 import re
 
 from . import docs
-from .frontend import Definition
 
 PROPERTY_OF = re.compile(r"(\S+)\s+स्य\s+$")
 
@@ -39,20 +38,18 @@ def keyword_doc(fe, word):
     if word in docs.KEYWORDS:
         return word, docs.KEYWORDS[word][0]
     alias = fe.lexer.VERB_FORM_ALIASES.get(word)
-    for canonical, kind in fe.lexer.KEYWORDS.items():
-        if alias is not None and kind == alias and canonical in docs.KEYWORDS:
-            return canonical, docs.KEYWORDS[canonical][0]
-    return None
+    canonical = next((k for k, kind in fe.lexer.KEYWORDS.items() if alias and kind == alias and k in docs.KEYWORDS), None)
+    return (canonical, docs.KEYWORDS[canonical][0]) if canonical else None
 
 
 def module_definitions(fe, text, path, module):
     """The top-level definitions of a module that text imports.
     @return (list)"""
-    target = fe.modules(text, path).get(module)
-    if not target:
+    found = fe.modules(text, path).get(module)
+    if not found:
         return []
-    with open(target, encoding="utf-8") as f:
-        return fe.outline(f.read(), target)
+    with open(found.path, encoding="utf-8") as f:
+        return fe.outline(f.read(), found.path)
 
 
 def lookup(fe, text, path, line, start, word):
@@ -61,10 +58,14 @@ def lookup(fe, text, path, line, start, word):
     module = owner(line, start)
     if module is not None:
         return next((d for d in module_definitions(fe, text, path, module) if d.name == word), None)
-    target = fe.modules(text, path).get(word)
-    if target:
-        return Definition(word, "module", 1, target, f'"{word}" आनीयताम् ।')
-    return next((d for d in fe.outline(text, path) if d.name == word and d.kind != "test"), None)
+    return next((d for d in names(fe, text, path) if d.name == word), None)
+
+
+def names(fe, text, path):
+    """The modules text imports and its own top-level names, without tests.
+    @return (list[Definition])"""
+    own = [d for d in fe.outline(text, path) if d.kind != "test"]
+    return list(fe.modules(text, path).values()) + own
 
 
 def hover(fe, text, path, line_no, col):
@@ -116,6 +117,4 @@ def completions(fe, text, path, line_no, col):
         return [(name, "property", doc, "") for name, doc in docs.PROPERTIES.items()]
     items = [(name, "keyword", doc, snippet) for name, (doc, snippet) in docs.KEYWORDS.items()]
     items += [(name, "builtin", f"{name}{params}: {doc}", "") for name, (params, doc) in docs.BUILTINS.items()]
-    items += [(d.name, d.kind, d.signature, "") for d in fe.outline(text, path) if d.kind != "test"]
-    items += [(m, "module", f'"{m}" आनीयताम् ।', "") for m in fe.modules(text, path)]
-    return items
+    return items + [(d.name, d.kind, d.signature, "") for d in names(fe, text, path)]

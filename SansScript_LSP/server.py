@@ -70,29 +70,18 @@ def create_server(fe):
         doc = server.workspace.get_text_document(uri)
         return doc.source, path_of(uri)
 
-    def publish(uri):
-        text, path = document(uri)
-        server.text_document_publish_diagnostics(
-            lsp.PublishDiagnosticsParams(uri=uri, diagnostics=diagnostics(fe, text, path))
-        )
+    def publish(uri, found):
+        server.text_document_publish_diagnostics(lsp.PublishDiagnosticsParams(uri=uri, diagnostics=found))
 
     @server.feature(lsp.TEXT_DOCUMENT_DID_OPEN)
-    def did_open(params: lsp.DidOpenTextDocumentParams):
-        publish(params.text_document.uri)
-
     @server.feature(lsp.TEXT_DOCUMENT_DID_CHANGE)
-    def did_change(params: lsp.DidChangeTextDocumentParams):
-        publish(params.text_document.uri)
-
     @server.feature(lsp.TEXT_DOCUMENT_DID_SAVE)
-    def did_save(params: lsp.DidSaveTextDocumentParams):
-        publish(params.text_document.uri)
+    def did_edit(params):
+        publish(params.text_document.uri, diagnostics(fe, *document(params.text_document.uri)))
 
     @server.feature(lsp.TEXT_DOCUMENT_DID_CLOSE)
     def did_close(params: lsp.DidCloseTextDocumentParams):
-        server.text_document_publish_diagnostics(
-            lsp.PublishDiagnosticsParams(uri=params.text_document.uri, diagnostics=[])
-        )
+        publish(params.text_document.uri, [])
 
     @server.feature(lsp.TEXT_DOCUMENT_HOVER)
     def hover(params: lsp.HoverParams):
@@ -131,11 +120,10 @@ def create_server(fe):
     @server.feature(lsp.TEXT_DOCUMENT_DOCUMENT_SYMBOL)
     def document_symbol(params: lsp.DocumentSymbolParams):
         text, path = document(params.text_document.uri)
-        lines = text.split("\n")
         symbols = []
         for d in fe.outline(text, path):
             row = max(d.line - 1, 0)
-            whole = lsp.Range(lsp.Position(row, 0), lsp.Position(row, len(lines[row]) if row < len(lines) else 0))
+            whole = lsp.Range(lsp.Position(row, 0), lsp.Position(row, len(features.line_of(text, row))))
             symbols.append(lsp.DocumentSymbol(
                 name=d.name, detail=d.signature, kind=KINDS[d.kind][0], range=whole, selection_range=whole,
             ))
