@@ -1,51 +1,59 @@
 # SansScript LSP
 
-Language Server Protocol implementation for [SansScript](https://github.com/jaywyawhare/SansScript).
+A language server and VS Code extension for [SansScript](https://github.com/jaywyawhare/SansScript),
+the programming language written in Devanagari with Sanskrit grammar.
 
-Provides IDE features for `.san` files in any LSP-compatible editor.
+The server does not parse SansScript itself. It loads the lexer, parser and
+checker of a SansScript checkout, so every error you see in the editor is the
+error `./sans` would print, word for word, and the server never falls behind
+the language.
 
-## Features
-
-| Feature | Description |
-|---------|-------------|
-| Diagnostics | Missing `:`, orphaned `अथवा_यदि`/`अन्यथा`, unmatched parens, undefined functions |
-| Autocompletion | Keywords with snippets, builtins with parameter placeholders, user functions, scoped variables |
-| Hover | English translations for keywords, signatures for builtins and user functions, variable info |
-| Go-to-definition | Jump to function definitions and variable first-assignments |
-| Document symbols | Outline view of functions and top-level variables |
-| Semantic highlighting | Keywords, functions, variables, numbers, strings, comments, operators, parameters, constants |
+| Feature | What you get |
+|---------|--------------|
+| Diagnostics | The toolchain's first error as you type: syntax, unknown names with a "did you mean", constants, imports, module names, wrong builtin arity |
+| Hover | Keywords in English (present-tense verb forms too), builtins and properties, your functions and names, and functions of imported modules with their file and line |
+| Completion | Keywords with block snippets, builtins, your top-level names, imported modules; after `सूची स्य `, that module's functions; after `x स्य `, properties |
+| Go to definition | Your functions and names, imported modules, and a module's functions (`सूची स्य योगः` opens `lib/सूची.sans`) |
+| Outline | Top-level functions, names, constants and `परीक्षा` tests |
 
 ## Install
 
-```sh
-pip install -e .
+You need Python 3.10 or newer and a checkout of SansScript.
+
+```bash
+git clone https://github.com/jaywyawhare/SansScript
+git clone https://github.com/jaywyawhare/SansScript-LSP
+cd SansScript-LSP && pip install .
 ```
 
-This installs the `SansScript-LSP` command and the `SansScript_LSP` Python package.
+This installs the `SansScript-LSP` command. It finds SansScript from
+`--sansscript-home`, then `$SANSSCRIPT_HOME`, then the checkout the `sans`
+command on your `PATH` belongs to.
 
-Requires Python 3.9+ and installs `pygls` and `lsprotocol` as dependencies.
+### VS Code
 
-## Usage
-
-Start the server on stdio (how LSP clients launch it):
-
-```sh
-SansScript-LSP
-# or
-python -m SansScript_LSP
+```bash
+cd vscode-extension
+npm install
+npx @vscode/vsce package
+code --install-extension sansscript-lsp-0.2.0.vsix
 ```
+
+Set `sansscript.home` to your SansScript checkout if the server cannot find it.
+The extension also highlights `.sans` files and gives them the SansScript icon.
+Use it instead of the highlighting-only extension in `SansScript/editors/vscode`.
 
 ### Neovim
 
 ```lua
-vim.filetype.add({ extension = { san = "sanscript" } })
+vim.filetype.add({ extension = { sans = "sansscript" } })
 
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = "sanscript",
+  pattern = "sansscript",
   callback = function()
     vim.lsp.start({
       name = "SansScript-LSP",
-      cmd = { "SansScript-LSP" },
+      cmd = { "SansScript-LSP", "--sansscript-home", vim.fn.expand("~/SansScript") },
     })
   end,
 })
@@ -54,69 +62,28 @@ vim.api.nvim_create_autocmd("FileType", {
 ### Emacs (eglot)
 
 ```elisp
-(add-to-list 'auto-mode-alist '("\\.san\\'" . prog-mode))
-(add-to-list 'eglot-server-programs '(prog-mode . ("SansScript-LSP")))
+(define-derived-mode sansscript-mode prog-mode "SansScript")
+(add-to-list 'auto-mode-alist '("\\.sans\\'" . sansscript-mode))
+(add-to-list 'eglot-server-programs '(sansscript-mode . ("SansScript-LSP")))
 ```
 
-### VS Code
+## Development
 
-Use the [Generic LSP Client](https://marketplace.visualstudio.com/items?itemName=llllvvuu.glspc) extension:
-
-```json
-{
-  "glspc.languageId": "sanscript",
-  "glspc.serverCommand": "SansScript-LSP",
-  "glspc.pathPattern": "**/*.san"
-}
+```bash
+SANSSCRIPT_HOME=../SansScript python -m unittest discover -s tests -t .
+./scripts/sync-from-sansscript.sh ../SansScript
 ```
 
-## SansScript Language Reference
+The tests run every feature against a real SansScript checkout, and fail when a
+keyword, builtin or pragma of the language has no documentation in
+`SansScript_LSP/docs.py`. The sync script copies the grammar, the language
+configuration and the icons from `SansScript/editors/vscode`, so highlighting
+has one source.
 
-### Keywords
-
-| Keyword | English | Description |
-|---------|---------|-------------|
-| `यदि` | if | Conditional branch |
-| `अथवा_यदि` | elif | Else-if branch |
-| `अन्यथा` | else | Else branch |
-| `यावत्` | while | While loop |
-| `कार्यम्` | function | Function definition |
-| `प्रतिददाति` | return | Return from function |
-| `विरम` | break | Break out of loop |
-| `अनुवर्तय` | continue | Skip to next iteration |
-
-### Builtins
-
-| Function | English | Params |
-|----------|---------|--------|
-| `मुद्रय` | print | (value) |
-| `निर्गम` | exit | (code) |
-| `दीर्घता` | length | (value) |
-| `योजय` | append | (list, element) |
-| `उपपाठ` | substring | (value, start, end) |
-| `अन्वेषय` | find | (haystack, needle) |
-| `वर्णाङ्क` | char_code | (string) |
-| `अंकवर्ण` | from_char_code | (code_point) |
-| `पाठ्य` | to_string | (value) |
-| `पूर्णाङ्क` | to_int | (value) |
-| `पूर्णाङ्क_पाठ_से` | parse_int | (string) |
-| `विभज` | split | (string, delimiter) |
-| `सञ्चिका_पठ` | read_file | (path) |
-
-### Constants and Operators
-
-- `सत्यम्` (true), `असत्यम्` (false)
-- `च` (and), `वा` (or), `न` (not)
-- Arithmetic: `+` `-` `*` `/` `%`
-- Comparison: `==` `!=` `<` `>` `<=` `>=`
-
-### Example
-
-```
-कार्यम् क्रमगुणित(न्):
-    यदि न् <= १:
-        प्रतिददाति १
-    प्रतिददाति न् * क्रमगुणित(न् - १)
-
-मुद्रय(क्रमगुणित(१०))
-```
+| Path | What |
+|------|------|
+| `SansScript_LSP/frontend.py` | Finds the SansScript checkout and checks code with it |
+| `SansScript_LSP/features.py` | Hover, completion, go to definition |
+| `SansScript_LSP/docs.py` | English documentation of keywords, builtins, properties and pragmas |
+| `SansScript_LSP/server.py` | The LSP wiring (pygls) |
+| `vscode-extension/` | The VS Code client, grammar and icons |
